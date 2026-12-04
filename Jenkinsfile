@@ -42,7 +42,7 @@ pipeline {
                     archive=$(mktemp "${TMPDIR:-/tmp}/library-pr5.XXXXXX")
                     trap 'rm -f "$archive"' EXIT
                     docker image save --output "$archive" "$image"
-                    ansible-playbook -i ansible/inventory.ini ansible/deploy-image.yml \\
+                    "$ANSIBLE_PLAYBOOK" -i ansible/inventory.ini ansible/deploy-image.yml \\
                         -e "image_ref=$image" -e "git_revision=$revision" \\
                         -e "image_archive='$archive'"
                 '''
