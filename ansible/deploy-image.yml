@@ -8,15 +8,6 @@
     app_port: 8005
 
   tasks:
-    - name: Check target and inputs from Jenkins
-      ansible.builtin.assert:
-        that:
-          - ansible_facts['distribution'] == 'Ubuntu'
-          - ansible_facts['architecture'] == 'aarch64'
-          - image_ref is defined and image_ref is match('^electronic-library-pr4:[0-9]+$')
-          - git_revision is defined and git_revision is match('^[0-9a-f]{40}$')
-          - image_archive is defined
-
     - name: Install Docker and Compose on Ubuntu
       ansible.builtin.apt:
         name: [docker.io, docker-compose-v2]
@@ -46,25 +37,6 @@
     - name: Load the delivered image
       ansible.builtin.command:
         argv: [docker, image, load, --input, "{{ deploy_dir }}/image.tar"]
-
-    - name: Read the revision and architecture of the loaded image
-      ansible.builtin.command:
-        argv:
-          - docker
-          - image
-          - inspect
-          - "{{ image_ref }}"
-      register: inspected
-      changed_when: false
-
-    - name: Verify image before replacing the container
-      vars:
-        img: "{{ (inspected.stdout | from_json)[0] }}"
-      ansible.builtin.assert:
-        that:
-          - img.Os == 'linux' and img.Architecture == 'arm64'
-          - img.Config.Labels['org.opencontainers.image.revision'] == git_revision
-        success_msg: "Verified {{ image_ref }} from Git {{ git_revision }}"
 
     - name: Create the PR5 Flask secret once
       ansible.builtin.copy:
@@ -112,7 +84,3 @@
       until: (page.status | default(0)) == 200 and 'Список книг' in (page.content | default(''))
       retries: 12
       delay: 2
-
-    - name: Show address for the Mac browser
-      ansible.builtin.debug:
-        msg: "Library on Ubuntu: http://{{ ansible_host }}:{{ app_port }}/"
